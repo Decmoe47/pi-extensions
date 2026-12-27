@@ -1,5 +1,12 @@
 # Pi Extensions
 
+> 本仓库 fork 自 [`smoosex/pi-extensions`](https://github.com/smoosex/pi-extensions)，以下为相对上游的功能性改动。
+
+## 本 fork 的功能改动
+
+- **pi-footer 新增 `session_duration` 段**：从会话日志统计累计活跃时长，自动排除空闲/离线间隔，在恢复会话（resume）和 `/reload` 后仍保留；原有 `time_spent` 仍表示本次 Pi 会话启动以来的经过时间。
+- **pi-footer 修复 Git 分支与状态读取**：改为按当前会话的工作目录读取 Git 信息，切换目录后自动重置缓存，并在无法读取 Git 分支时正确回退到 Pi 提供的分支名。
+
 Pi 插件的 monorepo。每个 `packages/` 子目录仍是独立的 npm 包，保留自己的版本、依赖和 Pi 配置。
 
 ## 开发
