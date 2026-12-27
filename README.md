@@ -7,6 +7,17 @@
 - **pi-footer 新增 `session_duration` 段**：从会话日志统计累计活跃时长，自动排除空闲/离线间隔，在恢复会话（resume）和 `/reload` 后仍保留；原有 `time_spent` 仍表示本次 Pi 会话启动以来的经过时间。
 - **pi-footer 修复 Git 分支与状态读取**：改为按当前会话的工作目录读取 Git 信息，切换目录后自动重置缓存，并在无法读取 Git 分支时正确回退到 Pi 提供的分支名。
 
+## 安装方式
+
+本 fork 不发布到 npm，请从源码克隆后以本地包方式安装 `pi-footer`：
+
+```bash
+git clone https://github.com/Decmoe47/pi-extensions.git
+pi install ./pi-extensions/packages/pi-footer
+```
+
+如果仓库克隆在其他位置，将上面的路径替换为实际的 `packages/pi-footer` 路径。`pi-footer` 已安装后，更新时进入克隆目录执行 `git pull`，再在 Pi 中 `/reload` 即可生效。其他包也可以用同样的方式从 `packages/<包名>` 安装。
+
 Pi 插件的 monorepo。每个 `packages/` 子目录仍是独立的 npm 包，保留自己的版本、依赖和 Pi 配置。
 
 ## 开发

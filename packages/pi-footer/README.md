@@ -19,8 +19,11 @@ This plugin is a simplified take on [`nicobailon/pi-powerline-footer`](https://g
 
 ## Installation
 
+This fork is not published to npm. Clone the repository and install the local package:
+
 ```bash
-pi install npm:@smoose/pi-footer
+git clone https://github.com/Decmoe47/pi-extensions.git
+pi install ./pi-extensions/packages/pi-footer
 ```
 
 ## Basic configuration
