@@ -131,7 +131,8 @@ Supported built-in segment ids:
 | `cost` | Session cost or `(sub)` for subscription usage |
 | `context_pct` | Context usage percentage and window size |
 | `context_total` | Context window size |
-| `time_spent` | Session elapsed time |
+| `time_spent` | Session elapsed time since the current session started |
+| `session_duration` | Cumulative active session time from the session log, excluding idle/offline gaps (preserved across resume and `/reload`) |
 | `time` | Current time |
 | `session` | Session id prefix |
 | `hostname` | Hostname |
@@ -140,6 +141,8 @@ Supported built-in segment ids:
 | `cache_hit` | Latest turn cache hit rate, e.g. `cache 87.3%` |
 | `cache_hit_total` | Session-wide cache hit rate |
 | `extension_statuses` | Remaining extension statuses not lifted into custom items |
+
+`time_spent` measures elapsed time since the current Pi session started (so it restarts on resume or `/reload`). `session_duration` reads cumulative active time from the session log, excluding idle/offline gaps, so it is preserved across resume and `/reload`. Add either id to `footer.segments` to choose which one is shown.
 
 ## Custom items
 

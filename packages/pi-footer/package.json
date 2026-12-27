@@ -37,6 +37,9 @@
     "@earendil-works/pi-coding-agent": "^0.74.0",
     "@earendil-works/pi-tui": "^0.74.0"
   },
+  "scripts": {
+    "test": "node --test 'test/**/*.mjs'"
+  },
   "pi": {
     "extensions": [
       "./index.ts"

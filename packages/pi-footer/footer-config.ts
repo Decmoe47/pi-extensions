@@ -29,6 +29,7 @@ const BUILTIN_SEGMENT_IDS: readonly BuiltinStatusLineSegmentId[] = [
   "context_pct",
   "context_total",
   "time_spent",
+  "session_duration",
   "time",
   "session",
   "hostname",

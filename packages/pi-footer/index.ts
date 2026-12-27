@@ -26,6 +26,7 @@ import { getGitStatus, invalidateGitStatus, invalidateGitBranch, setGitCacheUpda
 import { getColorCode, ANSI_RESET, getDefaultColors } from "./theme.ts";
 import { createRenderScheduler } from "./render-scheduler.ts";
 import { readCoreContextUsage } from "./context-usage.ts";
+import { computeLiveSessionTotalActiveMs } from "./session-duration.ts";
 
 // Patch Theme.prototype so the editor border never changes with thinking
 // level (already displayed in our footer). Must run at module load time
@@ -496,7 +497,8 @@ export default function footerExtension(pi: ExtensionAPI) {
     const contextPercent = coreContextUsage?.contextPercent ?? (contextWindow > 0 ? (contextTokens / contextWindow) * 100 : 0);
 
     const gitBranch = footerDataRef?.getGitBranch() ?? null;
-    const gitStatus = getGitStatus(gitBranch);
+    const gitStatus = getGitStatus(gitBranch, ctx.cwd);
+    const sessionDurationMs = computeLiveSessionTotalActiveMs(ctx.sessionManager);
     const extensionStatuses = footerDataRef?.getExtensionStatuses() ?? new Map();
     const customItemsById = new Map(config.customItems.map((item) => [item.id, item]));
     const hiddenExtensionStatusKeys = collectHiddenExtensionStatusKeys(config.customItems);
@@ -520,6 +522,7 @@ export default function footerExtension(pi: ExtensionAPI) {
       customCompactionEnabled: customCompactionEnabled || extensionStatuses.has(CUSTOM_COMPACTION_STATUS_KEY),
       usingSubscription,
       sessionStartTime,
+      sessionDurationMs,
       shellModeActive: false,
       shellRunning: false,
       shellName: null,

@@ -18,6 +18,7 @@ const BRANCH_TTL_MS = 500;
 
 let cachedStatus: CachedGitStatus | null = null;
 let cachedBranch: CachedBranch | null = null;
+let cachedCwd: string | null = null;
 
 let pendingFetch: Promise<void> | null = null;
 let pendingBranchFetch: Promise<void> | null = null;
@@ -62,9 +63,10 @@ function parseGitStatusOutput(output: string): { staged: number; unstaged: numbe
   return { staged, unstaged, untracked };
 }
 
-function runGit(args: string[], timeoutMs = 200): Promise<string | null> {
+function runGit(args: string[], cwd: string, timeoutMs = 200): Promise<string | null> {
   return new Promise((resolve) => {
     const proc = spawn("git", args, {
+      cwd,
       stdio: ["ignore", "pipe", "pipe"],
     });
 
@@ -97,53 +99,86 @@ function runGit(args: string[], timeoutMs = 200): Promise<string | null> {
   });
 }
 
-async function fetchGitBranch(): Promise<string | null> {
-  const branch = await runGit(["branch", "--show-current"]);
+async function fetchGitBranch(cwd: string): Promise<string | null> {
+  const branch = await runGit(["branch", "--show-current"], cwd);
   if (branch === null) return null;
   if (branch) return branch;
 
-  const sha = await runGit(["rev-parse", "--short", "HEAD"]);
+  const sha = await runGit(["rev-parse", "--short", "HEAD"], cwd);
   return sha ? `${sha} (detached)` : "detached";
 }
 
-async function fetchGitStatus(): Promise<{ staged: number; unstaged: number; untracked: number } | null> {
-  const output = await runGit(["status", "--porcelain"], 500);
+async function fetchGitStatus(cwd: string): Promise<{ staged: number; unstaged: number; untracked: number } | null> {
+  const output = await runGit(["status", "--porcelain"], cwd, 500);
   if (output === null) return null;
   return parseGitStatusOutput(output);
 }
 
-function getCurrentBranch(providerBranch: string | null): string | null {
+function normalizeProviderBranch(providerBranch: string | null): string | null {
+  if (typeof providerBranch !== "string") return null;
+  const trimmed = providerBranch.trim();
+  return trimmed ? trimmed : null;
+}
+
+function resetCwdCache(cwd: string): void {
+  if (cachedCwd === cwd) return;
+
+  cachedCwd = cwd;
+  cachedStatus = null;
+  cachedBranch = null;
+  pendingFetch = null;
+  pendingBranchFetch = null;
+  invalidationCounter++;
+  branchInvalidationCounter++;
+  isNotGitRepo = false;
+  lastGitCheckTime = 0;
+}
+
+function getCurrentBranch(providerBranch: string | null, cwd: string): string | null {
+  const fallback = normalizeProviderBranch(providerBranch);
   const now = Date.now();
 
   if (cachedBranch && now - cachedBranch.timestamp < BRANCH_TTL_MS) {
-    return cachedBranch.branch;
+    return cachedBranch.branch ?? fallback;
   }
 
   if (!pendingBranchFetch) {
     const fetchId = branchInvalidationCounter;
-    pendingBranchFetch = fetchGitBranch().then((result) => {
+    const fetchPromise = fetchGitBranch(cwd).then((result) => {
       if (fetchId === branchInvalidationCounter) {
         cachedBranch = {
           branch: result,
           timestamp: Date.now(),
         };
       }
-      pendingBranchFetch = null;
+      if (pendingBranchFetch === fetchPromise) {
+        pendingBranchFetch = null;
+      }
       onCacheUpdate?.();
     });
+    pendingBranchFetch = fetchPromise;
   }
 
-  return cachedBranch ? cachedBranch.branch : providerBranch;
+  return cachedBranch ? (cachedBranch.branch ?? fallback) : fallback;
 }
 
-export function getGitStatus(providerBranch: string | null): GitStatus {
+export function getGitStatus(providerBranch: string | null, cwd: string = process.cwd()): GitStatus {
+  const queryCwd = cwd || process.cwd();
+  resetCwdCache(queryCwd);
+
   const now = Date.now();
+  const fallbackBranch = normalizeProviderBranch(providerBranch);
 
   if (isNotGitRepo && now - lastGitCheckTime < RETRY_NON_GIT_MS) {
-    return { branch: null, staged: 0, unstaged: 0, untracked: 0 };
+    return {
+      branch: cachedBranch ? (cachedBranch.branch ?? fallbackBranch) : fallbackBranch,
+      staged: 0,
+      unstaged: 0,
+      untracked: 0,
+    };
   }
 
-  const branch = getCurrentBranch(providerBranch);
+  const branch = getCurrentBranch(providerBranch, queryCwd);
 
   if (cachedStatus && now - cachedStatus.timestamp < CACHE_TTL_MS) {
     return {
@@ -157,7 +192,7 @@ export function getGitStatus(providerBranch: string | null): GitStatus {
   if (!pendingFetch) {
     const fetchId = invalidationCounter;
     lastGitCheckTime = now;
-    pendingFetch = fetchGitStatus().then((result) => {
+    const fetchPromise = fetchGitStatus(queryCwd).then((result) => {
       if (fetchId === invalidationCounter) {
         if (result === null) {
           isNotGitRepo = true;
@@ -172,9 +207,12 @@ export function getGitStatus(providerBranch: string | null): GitStatus {
           };
         }
       }
-      pendingFetch = null;
+      if (pendingFetch === fetchPromise) {
+        pendingFetch = null;
+      }
       onCacheUpdate?.();
     });
+    pendingFetch = fetchPromise;
   }
 
   if (cachedStatus) {

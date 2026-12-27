@@ -40,6 +40,7 @@ export type BuiltinStatusLineSegmentId =
   | "context_pct"
   | "context_total"
   | "time_spent"
+  | "session_duration"
   | "time"
   | "session"
   | "hostname"
@@ -150,6 +151,7 @@ export interface SegmentContext {
   customCompactionEnabled: boolean;
   usingSubscription: boolean;
   sessionStartTime: number;
+  sessionDurationMs: number;
   shellModeActive: boolean;
   shellRunning: boolean;
   shellName: string | null;

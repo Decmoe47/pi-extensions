@@ -327,6 +327,17 @@ const timeSpentSegment: StatusLineSegment = {
   },
 };
 
+const sessionDurationSegment: StatusLineSegment = {
+  id: "session_duration",
+  render(ctx) {
+    const icons = getIcons();
+    const duration = ctx.sessionDurationMs;
+    if (!(duration > 0)) return { content: "", visible: false };
+
+    return { content: withIcon(icons.time, formatDuration(duration)), visible: true };
+  },
+};
+
 const timeSegment: StatusLineSegment = {
   id: "time",
   render(ctx) {
@@ -472,6 +483,7 @@ export const SEGMENTS: Record<BuiltinStatusLineSegmentId, StatusLineSegment> = {
   context_pct: contextPctSegment,
   context_total: contextTotalSegment,
   time_spent: timeSpentSegment,
+  session_duration: sessionDurationSegment,
   time: timeSegment,
   session: sessionSegment,
   hostname: hostnameSegment,
